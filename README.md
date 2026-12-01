@@ -20,7 +20,7 @@ It plugs into the tools OpenClaw already has, so agents keep calling `web_search
 ## Requirements
 
 - OpenClaw 2026.11.3 or later (Node 24.16+).
-- An Oxylabs Web API key. Get one in the [Oxylabs dashboard](https://dashboard.oxylabs.io/).
+- An Oxylabs Web API key. Get one in the [Oxylabs dashboard](https://dashboard.oxylabs.io/?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877).
 
 ## Install
 
