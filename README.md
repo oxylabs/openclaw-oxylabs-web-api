@@ -17,6 +17,31 @@ An [OpenClaw](https://openclaw.ai) plugin that adds the [Oxylabs Web API](https:
 
 It plugs into the tools OpenClaw already has, so agents keep calling `web_search` and `web_fetch`; you choose Oxylabs with one setting.
 
+- [What does this plugin do?](#what-does-this-plugin-do)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Configure](#configure)
+  - [Options](#options)
+- [Where your data goes](#where-your-data-goes)
+- [Practical use cases](#practical-use-cases)
+- [Why choose Oxylabs?](#why-choose-oxylabs)
+- [FAQ](#faq)
+- [Learn more](#learn-more)
+- [Contacts](#contacts)
+- [Development](#development)
+- [License](#license)
+
+## What does this plugin do?
+
+OpenClaw ships with `web_search` and `web_fetch`, and lets you choose which service sits behind
+them. This plugin registers Oxylabs as that provider.
+
+Nothing in your agents or prompts changes: they keep calling the same two tools. What changes is
+where the request goes. Instead of a direct HTTP call from the machine running OpenClaw, each
+search and each page fetch is made by the Oxylabs Web API, from a residential proxy in the country
+you pick, with CAPTCHAs and JavaScript rendering handled. Pages that used to come back as a block
+page or an empty shell come back as Markdown.
+
 ## Requirements
 
 - OpenClaw 2026.11.3 or later (Node 24.16+).
@@ -82,6 +107,95 @@ The search result count follows `tools.web.search.maxResults` (1-20) unless the 
 Search queries and the URLs you fetch are sent to the Oxylabs Web API (`https://webapi.oxylabs.io`), which runs the search or loads the page and returns the result. Requests are billed to your Oxylabs account. The plugin refuses to send private or internal addresses (localhost, private IP ranges), since Oxylabs cannot reach them. Requests carry an `x-oxylabs-sdk: oxylabs-web-api-openclaw/<version>` header so Oxylabs can count usage per integration; it contains no personal data.
 
 Everything the tools return is marked as untrusted external content for the agent, like OpenClaw's other web providers do.
+
+## Practical use cases
+
+| Use case | How the tools are used |
+| --- | --- |
+| Research agents with citations | `web_search` finds sources, `web_fetch` reads them, and the agent answers with the URLs it used |
+| Reading sites that block agents | `web_fetch` returns Markdown from pages that refuse a plain HTTP client |
+| JavaScript-heavy apps and docs | `webFetch.renderJs` loads the page in a browser first, so single-page sites return content |
+| Localized market research | `location` makes the search return what users in that country see, not what your server sees |
+| Price and availability checks | Product pages fetched from the target market, with the prices shown there |
+| Competitor and brand monitoring | A scheduled agent searches a brand or category and reads the pages that changed |
+| Lead enrichment | The agent searches for a company, then fetches its site for the details your CRM is missing |
+
+## Why choose Oxylabs?
+
+- **Gets through anti-bot defenses:** CAPTCHA handling, JavaScript rendering and AI-driven
+  fingerprinting are included, so `web_fetch` returns content instead of a block page.
+- **Built-in proxy management:** a 177M+ rotating proxy pool across 195 countries, with no IPs for
+  you to rotate or retire.
+- **Agent-ready output:** Markdown or plain text, marked as untrusted external content, ready for
+  the model to read.
+- **No change to your agents:** OpenClaw's own `web_search` and `web_fetch` keep working as they
+  are; only the provider behind them changes.
+- **Pay for results, not attempts:** you are charged for successfully delivered results — see
+  [pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877).
+- **One key, many frameworks:** the same Web API key works in OpenClaw, MCP clients, LangChain, the
+  Vercel AI SDK and plain HTTP.
+- **Support around the clock:** 24/7 support, trusted by 15,000+ clients globally.
+
+To evaluate our products before purchasing, you may request a free trial by submitting an inquiry.
+Free trials are subject to approval and involve no upfront commitment.
+
+## FAQ
+
+### Do I have to change my agents or prompts?
+
+No. The plugin sits behind OpenClaw's built-in `web_search` and `web_fetch`, so agents call the same
+tools. You switch providers with `openclaw config set tools.web.search.provider oxylabs`.
+
+### Can I use Oxylabs for search only, or for fetch only?
+
+Yes. The two settings are separate: set `tools.web.search.provider` or `tools.web.fetch.provider`,
+or both. You can also give fetching its own key with `webFetch.apiKey`.
+
+### Why does OpenClaw ask for `--force` when installing?
+
+Because the plugin is installed straight from npm rather than from ClawHub, which is outside
+ClawHub's review. OpenClaw also asks you to accept the plugin's one capability: network requests to
+`webapi.oxylabs.io`. In scripts, add `--accept-capabilities`.
+
+### A page comes back nearly empty — what should I change?
+
+Turn on `webFetch.renderJs`. The page is then loaded in a browser before it is extracted. It is
+slower and uses more credits, so leave it off for pages that do not need it.
+
+### Can the plugin reach my internal network?
+
+No. It refuses localhost and private IP ranges, because the request is made by Oxylabs and cannot
+reach addresses inside your network.
+
+### Where is the API key stored?
+
+Wherever you put it: an environment variable for the Gateway, or OpenClaw's config (a string or a
+SecretRef). It is sent only to the Oxylabs Web API and never appears in tool output.
+
+### Is web scraping legal?
+
+Scraping publicly available data is generally allowed, but the answer depends on your jurisdiction,
+the type of data you collect and how you use it. Respect each site's terms, avoid personal data and
+get legal advice for your specific project.
+
+## Learn more
+
+- [Oxylabs Web API documentation](https://developers.oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877) — all endpoints, parameters and request samples.
+- [Web API pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877)
+- [openclaw-oxylabs-web-api on npm](https://www.npmjs.com/package/openclaw-oxylabs-web-api)
+- [All Oxylabs integrations](https://oxylabs.io/resources/integrations?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877)
+
+Other AI agent integrations: [Oxylabs MCP server](https://github.com/oxylabs/oxylabs-mcp), [Web API MCP server](https://github.com/oxylabs/web-api-mcp), [Oxylabs Web API for Hermes Agent](https://github.com/oxylabs/hermes-oxylabs-web-api), [Oxylabs Web API for Dify](https://github.com/oxylabs/dify-oxylabs-web-api), [Oxylabs tools for the Vercel AI SDK](https://github.com/oxylabs/oxylabs-ai-sdk), [Oxylabs for LangChain](https://github.com/oxylabs/langchain-oxylabs), [Oxylabs Agent Skills](https://github.com/oxylabs/agent-skills)
+
+## Contacts
+
+If you have questions or need support, reach out at [support@oxylabs.io](mailto:support@oxylabs.io),
+through live chat on the [Oxylabs Dashboard](https://dashboard.oxylabs.io/?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877),
+or join our [Discord community](https://discord.gg/Pds3gBmKMH). Bugs and feature requests for this
+plugin belong in [GitHub issues](https://github.com/oxylabs/openclaw-oxylabs-web-api/issues). You
+can also watch on [YouTube](https://www.youtube.com/@oxylabs) and follow Oxylabs on
+[GitHub](https://github.com/oxylabs). For enterprise inquiries, contact your dedicated account
+manager.
 
 ## Development
 
