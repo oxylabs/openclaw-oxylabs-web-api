@@ -237,7 +237,7 @@ openclaw plugins install npm-pack:/tmp/openclaw-oxylabs-web-api-0.1.2.tgz --forc
 openclaw plugins inspect oxylabs --runtime --json
 ```
 
-Releases: bump `version` in `package.json` and `src/constants.ts`, add a `CHANGELOG.md` entry, then push a `v<version>` tag. The `Publish` workflow publishes to npm with provenance.
+Releases: bump `version` in `package.json` and `src/constants.ts`, add a `CHANGELOG.md` entry, then push a `v<version>` tag. The `Publish` workflow publishes to npm with provenance. Then run the `ClawHub publish` workflow by hand with that tag; it publishes to ClawHub with trusted publishing.
 
 ## License
 

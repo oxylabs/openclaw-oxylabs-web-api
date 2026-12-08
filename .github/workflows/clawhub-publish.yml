@@ -1,0 +1,75 @@
+# Publishes a released version to ClawHub under the oxylabs publisher.
+#
+# Run it by hand (Actions -> ClawHub publish -> Run workflow) after the v*.*.* tag is pushed and
+# the Publish workflow has put that version on npm. ClawHub trusted publishing (GitHub OIDC)
+# works only on workflow_dispatch runs, so no ClawHub token is stored here. One-time setup, by
+# an admin of the ClawHub oxylabs publisher:
+#   clawhub package trusted-publisher set openclaw-oxylabs-web-api \
+#     --repository oxylabs/openclaw-oxylabs-web-api --workflow-filename clawhub-publish.yml
+#
+# The repository doesn't commit dist/, so the first job builds a ClawPack tarball from the tag
+# and ClawHub's reusable workflow publishes that artifact.
+
+name: ClawHub publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, e.g. v0.1.3"
+        required: true
+        type: string
+      dry_run:
+        description: "Preview only; publish nothing"
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx --yes clawhub@0.27.0 package validate . --out "$RUNNER_TEMP/inspector"
+      - run: npx --yes clawhub@0.27.0 package pack . --pack-destination "$RUNNER_TEMP/clawpack"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clawpack
+          path: ${{ runner.temp }}/clawpack/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: openclaw/clawhub/.github/workflows/package-publish.yml@dfb087d90079c84f74ed0c5de27c302696d42178 # v0.27.0
+    with:
+      package_artifact_name: clawpack
+      owner: oxylabs
+      family: code-plugin
+      source_repo: ${{ github.repository }}
+      source_commit: ${{ needs.pack.outputs.commit }}
+      source_ref: ${{ inputs.tag }}
+      dry_run: ${{ inputs.dry_run }}
+      publication_timeout_minutes: 40
