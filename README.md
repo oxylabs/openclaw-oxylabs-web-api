@@ -80,6 +80,14 @@ OpenClaw asks for `--force` on any plugin installed straight from npm rather tha
 
    `openclaw configure --section web` does the same interactively.
 
+   By default OpenClaw's `web_fetch` first loads the page itself and hands it to Oxylabs only when
+   it can't extract the content (for example a block page or an empty JavaScript shell). To send
+   every fetch through Oxylabs, also turn off OpenClaw's own extraction:
+
+   ```bash
+   openclaw config set tools.web.fetch.readability false
+   ```
+
 3. Check it:
 
    ```bash
@@ -150,6 +158,13 @@ tools. You switch providers with `openclaw config set tools.web.search.provider 
 
 Yes. The two settings are separate: set `tools.web.search.provider` or `tools.web.fetch.provider`,
 or both. You can also give fetching its own key with `webFetch.apiKey`.
+
+### Does every `web_fetch` go through Oxylabs?
+
+Not by default. OpenClaw fetches the page directly first and uses the fetch provider as a fallback
+when its own extraction fails, so easy pages cost no credits. Set
+`tools.web.fetch.readability false` to send every fetch through Oxylabs. Sandboxed agents don't use
+third-party fetch providers at all; there `web_fetch` always fetches directly.
 
 ### Why does OpenClaw ask for `--force` when installing?
 
