@@ -68,6 +68,8 @@ jobs:
           openclaw plugins list | grep -i oxylabs
           openclaw config set tools.web.search.provider oxylabs
           openclaw config set tools.web.fetch.provider oxylabs
+          # Without this, OpenClaw fetches directly and uses the provider only as a fallback.
+          openclaw config set tools.web.fetch.readability false
           openclaw config set plugins.entries.oxylabs.config.webSearch.location DE
 
       - name: Call web_search and web_fetch through OpenClaw
@@ -77,9 +79,11 @@ jobs:
           grep -q '"oxylabs"' "$RUNNER_TEMP/providers.json"
 
           openclaw infer web search --query "oxylabs web api" --json | tee "$RUNNER_TEMP/search.json"
+          grep -q '"provider": "oxylabs"' "$RUNNER_TEMP/search.json"
           grep -q '"url"' "$RUNNER_TEMP/search.json"
 
           openclaw infer web fetch --url https://example.com --json | tee "$RUNNER_TEMP/fetch.json"
+          grep -q '"provider": "oxylabs"' "$RUNNER_TEMP/fetch.json"
           grep -q "documentation examples" "$RUNNER_TEMP/fetch.json"
 
           if openclaw infer web fetch --url http://127.0.0.1:8080/ --json; then
