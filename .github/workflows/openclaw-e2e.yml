@@ -1,0 +1,93 @@
+name: OpenClaw end-to-end
+
+# Installs the latest OpenClaw, installs this plugin into it, and calls OpenClaw's
+# web_search / web_fetch through the plugin against the live Oxylabs Web API.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Install the plugin from this commit (npm pack), from npm, or from ClawHub"
+        type: choice
+        options:
+          - repository
+          - npm
+          - clawhub
+        default: repository
+
+concurrency:
+  group: openclaw-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    # The live calls need the repository secret, which forks don't get.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOURCE: ${{ inputs.source || 'repository' }}
+      OPENCLAW_HOME: ${{ github.workspace }}/../openclaw-home
+      OXYLABS_WEB_API_KEY: ${{ secrets.OXYLABS_WEB_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install OpenClaw (latest release)
+        run: |
+          npm install --global openclaw@latest
+          openclaw --version
+
+      - name: Install the plugin from this commit
+        if: ${{ env.SOURCE == 'repository' }}
+        run: |
+          npm ci --ignore-scripts
+          npm pack --pack-destination "$RUNNER_TEMP"
+          openclaw plugins install "npm-pack:$(ls "$RUNNER_TEMP"/openclaw-oxylabs-web-api-*.tgz)" --force --accept-capabilities < /dev/null
+
+      - name: Install the plugin from npm
+        if: ${{ env.SOURCE == 'npm' }}
+        run: openclaw plugins install npm:openclaw-oxylabs-web-api --force --accept-capabilities < /dev/null
+
+      - name: Install the plugin from ClawHub (no --force)
+        if: ${{ env.SOURCE == 'clawhub' }}
+        run: openclaw plugins install clawhub:openclaw-oxylabs-web-api --accept-capabilities < /dev/null
+
+      - name: Select Oxylabs for web search and fetch
+        run: |
+          openclaw plugins list | grep -i oxylabs
+          openclaw config set tools.web.search.provider oxylabs
+          openclaw config set tools.web.fetch.provider oxylabs
+          # Without this, OpenClaw fetches directly and uses the provider only as a fallback.
+          openclaw config set tools.web.fetch.readability false
+          openclaw config set plugins.entries.oxylabs.config.webSearch.location DE
+
+      - name: Call web_search and web_fetch through OpenClaw
+        run: |
+          set -o pipefail
+          openclaw infer web providers --json | tee "$RUNNER_TEMP/providers.json"
+          grep -q '"oxylabs"' "$RUNNER_TEMP/providers.json"
+
+          openclaw infer web search --query "oxylabs web api" --json | tee "$RUNNER_TEMP/search.json"
+          grep -q '"provider": "oxylabs"' "$RUNNER_TEMP/search.json"
+          grep -q '"url"' "$RUNNER_TEMP/search.json"
+
+          openclaw infer web fetch --url https://example.com --json | tee "$RUNNER_TEMP/fetch.json"
+          grep -q '"provider": "oxylabs"' "$RUNNER_TEMP/fetch.json"
+          grep -q "documentation examples" "$RUNNER_TEMP/fetch.json"
+
+          if openclaw infer web fetch --url http://127.0.0.1:8080/ --json; then
+            echo "A private URL was fetched" >&2
+            exit 1
+          fi
+          echo "Private URL refused"
