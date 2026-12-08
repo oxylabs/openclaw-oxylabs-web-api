@@ -50,10 +50,16 @@ page or an empty shell come back as Markdown.
 ## Install
 
 ```bash
-openclaw plugins install npm:openclaw-oxylabs-web-api --force
+openclaw plugins install clawhub:openclaw-oxylabs-web-api
 ```
 
-OpenClaw asks for `--force` on any plugin installed straight from npm rather than from ClawHub, after warning that the source is outside ClawHub review. It also asks you to accept the plugin's capabilities (it makes network requests to `webapi.oxylabs.io`). In scripts, add `--accept-capabilities`.
+The plugin is published on [ClawHub](https://clawhub.ai/oxylabs) by Oxylabs. OpenClaw asks you to accept the plugin's capabilities (it makes network requests to `webapi.oxylabs.io`). In scripts, add `--accept-capabilities`.
+
+It is also on npm. OpenClaw asks for `--force` on any plugin installed straight from npm, after warning that the source is outside ClawHub review:
+
+```bash
+openclaw plugins install npm:openclaw-oxylabs-web-api --force
+```
 
 ## Configure
 
@@ -168,9 +174,10 @@ third-party fetch providers at all; there `web_fetch` always fetches directly.
 
 ### Why does OpenClaw ask for `--force` when installing?
 
-Because the plugin is installed straight from npm rather than from ClawHub, which is outside
-ClawHub's review. OpenClaw also asks you to accept the plugin's one capability: network requests to
-`webapi.oxylabs.io`. In scripts, add `--accept-capabilities`.
+Only for the npm install: a plugin installed straight from npm is outside ClawHub's review. Install
+from ClawHub (`clawhub:openclaw-oxylabs-web-api`) instead. Either way, OpenClaw asks you to accept
+the plugin's one capability: network requests to `webapi.oxylabs.io`. In scripts, add
+`--accept-capabilities`.
 
 ### A page comes back nearly empty — what should I change?
 
