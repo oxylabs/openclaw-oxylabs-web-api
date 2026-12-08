@@ -3,7 +3,7 @@
 ## 0.1.2
 
 - Published on ClawHub under the `oxylabs` publisher, with an icon (`assets/icon.png`).
-- README: use cases, FAQ and Oxylabs sections.
+- README: use cases, FAQ and Oxylabs sections; explains that OpenClaw uses the fetch provider as a fallback unless `tools.web.fetch.readability` is `false`.
 - No code changes; checked with OpenClaw 2026.12.4.
 
 ## 0.1.1
