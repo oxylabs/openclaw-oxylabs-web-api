@@ -66,7 +66,7 @@ jobs:
     uses: openclaw/clawhub/.github/workflows/package-publish.yml@dfb087d90079c84f74ed0c5de27c302696d42178 # v0.27.0
     with:
       package_artifact_name: clawpack
-      owner: oxylabs
+      # No owner input: the package already belongs to oxylabs, and trusted publishes may not set one.
       family: code-plugin
       source_repo: ${{ github.repository }}
       source_commit: ${{ needs.pack.outputs.commit }}
