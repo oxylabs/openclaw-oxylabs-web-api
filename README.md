@@ -13,7 +13,7 @@
 An [OpenClaw](https://openclaw.ai) plugin that adds the [Oxylabs Web API](https://oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=openclaw-oxylabs-web-api&groupid=877) as a provider for OpenClaw's built-in `web_search` and `web_fetch` tools.
 
 - **web_search**: Google results with titles, URLs and a short outline of each page. Pass a country (`location: "DE"`) to see results as users in that country do.
-- **web_fetch**: any page as Markdown or plain text, including JavaScript-heavy pages (turn on `renderJs`) and pages that block plain HTTP clients.
+- **web_fetch**: any page as Markdown or plain text, including JavaScript-heavy pages (turn on `renderJs`) and pages that plain HTTP clients can't load reliably.
 
 It plugs into the tools OpenClaw already has, so agents keep calling `web_search` and `web_fetch`; you choose Oxylabs with one setting.
 
@@ -39,8 +39,8 @@ them. This plugin registers Oxylabs as that provider.
 Nothing in your agents or prompts changes: they keep calling the same two tools. What changes is
 where the request goes. Instead of a direct HTTP call from the machine running OpenClaw, each
 search and each page fetch is made by the Oxylabs Web API, from a residential proxy in the country
-you pick, with CAPTCHAs and JavaScript rendering handled. Pages that used to come back as a block
-page or an empty shell come back as Markdown.
+you pick, with CAPTCHAs and JavaScript rendering handled. Pages that used to come back empty or
+incomplete come back as Markdown.
 
 ## Requirements
 
@@ -87,7 +87,7 @@ openclaw plugins install npm:openclaw-oxylabs-web-api --force
    `openclaw configure --section web` does the same interactively.
 
    By default OpenClaw's `web_fetch` first loads the page itself and hands it to Oxylabs only when
-   it can't extract the content (for example a block page or an empty JavaScript shell). To send
+   it can't extract the content (for example when the page comes back empty or incomplete). To send
    every fetch through Oxylabs, also turn off OpenClaw's own extraction:
 
    ```bash
@@ -127,7 +127,7 @@ Everything the tools return is marked as untrusted external content for the agen
 | Use case | How the tools are used |
 | --- | --- |
 | Research agents with citations | `web_search` finds sources, `web_fetch` reads them, and the agent answers with the URLs it used |
-| Reading sites that block agents | `web_fetch` returns Markdown from pages that refuse a plain HTTP client |
+| Reading complex pages | `web_fetch` returns Markdown from pages that plain HTTP clients can't load reliably |
 | JavaScript-heavy apps and docs | `webFetch.renderJs` loads the page in a browser first, so single-page sites return content |
 | Localized market research | `location` makes the search return what users in that country see, not what your server sees |
 | Price and availability checks | Product pages fetched from the target market, with the prices shown there |
@@ -136,8 +136,8 @@ Everything the tools return is marked as untrusted external content for the agen
 
 ## Why choose Oxylabs?
 
-- **Gets through anti-bot defenses:** CAPTCHA handling, JavaScript rendering and AI-driven
-  fingerprinting are included, so `web_fetch` returns content instead of a block page.
+- **Improves web access reliability:** CAPTCHA handling, JavaScript rendering and browser
+  parameter configuration included, so `web_fetch` returns the page's content.
 - **Built-in proxy management:** a 177M+ rotating proxy pool across 195 countries, with no IPs for
   you to rotate or retire.
 - **Agent-ready output:** Markdown or plain text, marked as untrusted external content, ready for
@@ -233,7 +233,7 @@ To try a local build in OpenClaw:
 
 ```bash
 npm pack --pack-destination /tmp
-openclaw plugins install npm-pack:/tmp/openclaw-oxylabs-web-api-0.1.2.tgz --force --accept-capabilities
+openclaw plugins install npm-pack:/tmp/openclaw-oxylabs-web-api-0.1.3.tgz --force --accept-capabilities
 openclaw plugins inspect oxylabs --runtime --json
 ```
 
