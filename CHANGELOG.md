@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Wording in the README, the package description and the fetch provider's hint, following Oxylabs' external communication guidelines. No code changes.
+
 ## 0.1.2
 
 - Published on ClawHub under the `oxylabs` publisher, with an icon (`assets/icon.png`).

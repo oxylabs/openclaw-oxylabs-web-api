@@ -139,7 +139,7 @@ export function createOxylabsWebFetchProvider(): WebFetchProviderPlugin {
   return {
     id: PROVIDER_ID,
     label: "Oxylabs Web API",
-    hint: "Fetch JavaScript-heavy and bot-protected pages as Markdown.",
+    hint: "Fetch JavaScript-heavy and complex pages as Markdown.",
     credentialLabel: "Oxylabs Web API key",
     envVars: API_KEY_ENV_VARS,
     placeholder: "your-web-api-key",
