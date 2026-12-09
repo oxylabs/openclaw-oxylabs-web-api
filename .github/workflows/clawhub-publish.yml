@@ -1,7 +1,9 @@
 # Publishes a released version to ClawHub under the oxylabs publisher.
 #
-# Run it by hand (Actions -> ClawHub publish -> Run workflow) after the v*.*.* tag is pushed and
-# the Publish workflow has put that version on npm. ClawHub trusted publishing (GitHub OIDC)
+# Run it by hand after the v*.*.* tag is pushed and the Publish workflow has put that version on
+# npm: Actions -> ClawHub publish -> Run workflow, and under "Use workflow from" pick the TAG
+# (or `gh workflow run clawhub-publish.yml --ref v<version>`). ClawHub only accepts the commit
+# the run itself started from, so it must start on the tag. Trusted publishing (GitHub OIDC)
 # works only on workflow_dispatch runs, so no ClawHub token is stored here. One-time setup, by
 # an admin of the ClawHub oxylabs publisher:
 #   clawhub package trusted-publisher set openclaw-oxylabs-web-api \
@@ -15,10 +17,6 @@ name: ClawHub publish
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Release tag to publish, e.g. v0.1.3"
-        required: true
-        type: string
       dry_run:
         description: "Preview only; publish nothing"
         type: boolean
@@ -34,9 +32,13 @@ jobs:
     outputs:
       commit: ${{ steps.commit.outputs.sha }}
     steps:
+      - name: Require a release tag
+        if: ${{ github.ref_type != 'tag' }}
+        run: |
+          echo "::error::Start this workflow on a release tag (Use workflow from: v<version>), not on ${GITHUB_REF_NAME}."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ inputs.tag }}
 
       - id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -70,6 +72,6 @@ jobs:
       family: code-plugin
       source_repo: ${{ github.repository }}
       source_commit: ${{ needs.pack.outputs.commit }}
-      source_ref: ${{ inputs.tag }}
+      source_ref: ${{ github.ref_name }}
       dry_run: ${{ inputs.dry_run }}
       publication_timeout_minutes: 40
