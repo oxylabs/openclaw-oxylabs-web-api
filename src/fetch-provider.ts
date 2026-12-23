@@ -145,7 +145,6 @@ export function createOxylabsWebFetchProvider(): WebFetchProviderPlugin {
     placeholder: "your-web-api-key",
     signupUrl: SIGNUP_URL,
     docsUrl: DOCS_URL,
-    autoDetectOrder: 70,
     credentialPath: FETCH_CREDENTIAL_PATH,
     inactiveSecretPaths: [FETCH_CREDENTIAL_PATH],
     getCredentialValue: (fetchConfig) => {
